@@ -3,15 +3,17 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Kamera Tamu Acara</title>
+  <title>The Wedding of Shafira & Rayhan</title>
   <style>
     :root {
-      --bg: #0b0b0c;
-      --surface: #18181b;
-      --border: #27272a;
-      --text: #fafafa;
-      --muted: #a1a1aa;
-      --accent: #e4e4e7;
+      --bg-gradient: radial-gradient(circle at center, #580e22 0%, #2b050f 100%);
+      --gold-primary: #e2b769;
+      --gold-light: #f5dfa8;
+      --gold-dark: #b8862d;
+      --text-light: #fcf9f2;
+      --text-muted: #d4afb8;
+      --glass: rgba(24, 4, 10, 0.65);
+      --glass-border: rgba(226, 183, 105, 0.25);
     }
 
     * {
@@ -22,53 +24,156 @@
     body {
       margin: 0;
       padding: 0;
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: var(--bg);
-      color: var(--text);
+      font-family: 'Cinzel', 'Playfair Display', Georgia, serif;
+      background: #2b050f;
+      background-image: var(--bg-gradient);
+      color: var(--text-light);
       display: flex;
       justify-content: center;
       min-height: 100dvh;
+      overflow-x: hidden;
+    }
+
+    /* Ornamen floral & bokeh di latar belakang */
+    .decor-bg {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 1;
+      background-image: 
+        radial-gradient(circle at 10% 20%, rgba(226, 183, 105, 0.08) 0%, transparent 40%),
+        radial-gradient(circle at 85% 75%, rgba(226, 183, 105, 0.08) 0%, transparent 40%);
     }
 
     .app {
+      position: relative;
+      z-index: 2;
       width: 100%;
       max-width: 440px;
       min-height: 100dvh;
       display: flex;
       flex-direction: column;
-      padding: 16px;
-      gap: 14px;
+      padding: 20px 16px;
+      gap: 12px;
     }
 
+    /* Header Styling sesuai Moodboard */
     .header {
       text-align: center;
-      padding: 6px 0 2px;
+      padding: 10px 0 6px;
+    }
+
+    .header .sub-title {
+      font-size: 10px;
+      letter-spacing: 0.35em;
+      text-transform: uppercase;
+      color: var(--gold-light);
+      margin: 0 0 4px;
+      font-weight: 500;
+      font-family: system-ui, sans-serif;
     }
 
     .header h1 {
-      margin: 0;
-      font-size: 19px;
+      margin: 2px 0;
+      font-size: 22px;
       font-weight: 600;
-      letter-spacing: -0.02em;
+      letter-spacing: 0.04em;
+      color: var(--gold-light);
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+      text-transform: uppercase;
     }
 
-    .header p {
-      margin: 4px 0 0;
+    /* Pembatas Emas khas Undangan */
+    .divider {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin: 6px auto 4px;
+      width: 75%;
+    }
+
+    .divider .line {
+      height: 1px;
+      flex: 1;
+      background: linear-gradient(90deg, transparent, var(--gold-primary), transparent);
+    }
+
+    .divider .diamond {
+      font-size: 8px;
+      color: var(--gold-primary);
+    }
+
+    .header .date {
       font-size: 13px;
-      color: var(--muted);
+      letter-spacing: 0.4em;
+      color: var(--gold-light);
+      margin: 4px 0 0;
+      font-weight: 400;
+    }
+
+    .header .tagline {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin: 8px 0 0;
+      font-family: 'Playfair Display', italic, serif;
+      font-style: italic;
+    }
+
+    /* Viewport Kamera dengan Frame Emas */
+    .viewport-container {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 3 / 4;
+      background: #110207;
+      border-radius: 20px;
+      padding: 6px;
+      border: 1px solid rgba(226, 183, 105, 0.35);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
     }
 
     .viewport {
       position: relative;
       width: 100%;
-      aspect-ratio: 3 / 4;
-      background: #000;
-      border-radius: 24px;
+      height: 100%;
+      border-radius: 15px;
       overflow: hidden;
-      border: 1px solid var(--border);
       display: flex;
       align-items: center;
       justify-content: center;
+    }
+
+    /* Sudut Framing (Corner Bracket) */
+    .corner-bracket {
+      position: absolute;
+      width: 18px;
+      height: 18px;
+      border: 2px solid var(--gold-primary);
+      pointer-events: none;
+      z-index: 5;
+    }
+    .cb-tl { top: 14px; left: 14px; border-right: none; border-bottom: none; }
+    .cb-tr { top: 14px; right: 14px; border-left: none; border-bottom: none; }
+    .cb-bl { bottom: 14px; left: 14px; border-right: none; border-top: none; }
+    .cb-br { bottom: 14px; right: 14px; border-left: none; border-top: none; }
+
+    /* Watermark di bawah kamera */
+    .cam-watermark {
+      position: absolute;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 5;
+      font-size: 10px;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      background: rgba(0, 0, 0, 0.5);
+      padding: 4px 10px;
+      border-radius: 12px;
+      border: 1px solid rgba(226, 183, 105, 0.25);
+      color: var(--gold-light);
+      white-space: nowrap;
+      font-family: system-ui, sans-serif;
     }
 
     video, #preview {
@@ -78,7 +183,6 @@
       display: block;
     }
 
-    /* Efek cermin khusus saat pakai kamera depan */
     video.mirror {
       transform: scaleX(-1);
     }
@@ -96,9 +200,9 @@
       justify-content: center;
       text-align: center;
       padding: 24px;
-      color: var(--muted);
+      color: var(--text-muted);
       font-size: 14px;
-      background: var(--surface);
+      background: var(--glass);
     }
 
     .flash {
@@ -107,46 +211,57 @@
       background: #fff;
       opacity: 0;
       pointer-events: none;
-      transition: opacity 0.2s ease-out;
+      z-index: 6;
+      transition: opacity 0.15s ease-out;
     }
 
     .flash.active {
-      opacity: 0.85;
+      opacity: 0.9;
     }
 
-    /* Baris tombol kamera */
+    /* Kontrol Kamera */
     .controls {
       display: flex;
       align-items: center;
       justify-content: space-around;
-      padding: 8px 0;
+      padding: 6px 0;
     }
 
     .icon-btn {
       width: 48px;
       height: 48px;
       border-radius: 50%;
-      border: 1px solid var(--border);
-      background: var(--surface);
-      color: var(--text);
+      border: 1px solid var(--gold-dark);
+      background: rgba(43, 5, 15, 0.8);
+      color: var(--gold-light);
       display: flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
       font-size: 18px;
+      transition: all 0.2s;
     }
 
     .icon-btn:active {
-      transform: scale(0.94);
+      transform: scale(0.92);
+      background: var(--gold-dark);
+    }
+
+    .shutter-container {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
 
     .shutter-btn {
-      width: 72px;
-      height: 72px;
+      width: 68px;
+      height: 68px;
       border-radius: 50%;
-      border: 4px solid rgba(255, 255, 255, 0.35);
-      background: #ffffff;
+      border: 4px solid var(--gold-light);
+      background: radial-gradient(circle, #fff 50%, var(--gold-light) 100%);
       cursor: pointer;
+      box-shadow: 0 0 16px rgba(226, 183, 105, 0.5);
       transition: transform 0.1s ease;
     }
 
@@ -154,55 +269,86 @@
       transform: scale(0.92);
     }
 
-    /* Form kirim setelah foto diambil */
+    /* Form Panel Glassmorphism */
     .send-panel {
       display: none;
       flex-direction: column;
       gap: 10px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 20px;
-      padding: 14px;
+      background: var(--glass);
+      border: 1px solid var(--glass-border);
+      border-radius: 18px;
+      padding: 16px;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+    }
+
+    .input-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
     }
 
     .send-panel input {
       width: 100%;
       padding: 12px 14px;
-      border-radius: 12px;
-      border: 1px solid var(--border);
-      background: var(--bg);
-      color: var(--text);
+      border-radius: 10px;
+      border: 1px solid rgba(226, 183, 105, 0.3);
+      background: rgba(17, 2, 6, 0.75);
+      color: var(--text-light);
       font-size: 14px;
+      font-family: system-ui, sans-serif;
       outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .send-panel input:focus {
+      border-color: var(--gold-primary);
     }
 
     .send-panel input::placeholder {
-      color: #71717a;
+      color: rgba(212, 175, 184, 0.6);
     }
 
     .btn-row {
       display: flex;
       gap: 10px;
+      margin-top: 4px;
     }
 
     .btn {
       flex: 1;
       padding: 13px;
-      border-radius: 12px;
+      border-radius: 10px;
       font-size: 14px;
       font-weight: 600;
       border: none;
       cursor: pointer;
+      font-family: system-ui, sans-serif;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      transition: all 0.2s;
     }
 
     .btn-secondary {
-      background: #27272a;
-      color: var(--text);
+      background: rgba(255, 255, 255, 0.1);
+      color: var(--text-light);
+      border: 1px solid rgba(226, 183, 105, 0.3);
+    }
+
+    .btn-secondary:active {
+      background: rgba(255, 255, 255, 0.18);
     }
 
     .btn-primary {
-      background: #ffffff;
-      color: #09090b;
+      background: linear-gradient(135deg, var(--gold-light) 0%, var(--gold-primary) 50%, var(--gold-dark) 100%);
+      color: #1a0309;
+      font-weight: 700;
+      box-shadow: 0 4px 12px rgba(226, 183, 105, 0.3);
+    }
+
+    .btn-primary:active {
+      transform: scale(0.98);
     }
 
     .btn:disabled {
@@ -213,50 +359,88 @@
     #status {
       text-align: center;
       font-size: 13px;
-      color: var(--muted);
+      color: var(--text-muted);
       min-height: 20px;
+      font-family: system-ui, sans-serif;
+      line-height: 1.4;
     }
 
     #status.ok {
-      color: #4ade80;
+      color: #6ee7b7;
+      font-weight: 500;
     }
 
     #status.err {
-      color: #f87171;
+      color: #fca5a5;
     }
 
     #galleryInput {
       display: none;
     }
+
+    .footer-note {
+      text-align: center;
+      font-size: 10px;
+      letter-spacing: 0.05em;
+      color: rgba(212, 175, 184, 0.5);
+      margin-top: auto;
+      padding-top: 10px;
+      font-family: system-ui, sans-serif;
+    }
   </style>
 </head>
 <body>
+  <div class="decor-bg"></div>
+
   <div class="app">
+    <!-- Header visual sesuai moodboard -->
     <div class="header">
-      <h1>Abadikan Momenmu</h1>
-      <p>Jepret langsung dari sini, foto otomatis masuk ke album acara.</p>
+      <p class="sub-title">The Wedding Of</p>
+      <h1>SHAFIRA & RAYHAN</h1>
+      <div class="divider">
+        <div class="line"></div>
+        <div class="diamond">✦</div>
+        <div class="line"></div>
+      </div>
+      <p class="date">26 . 12 . 2026</p>
+      <p class="tagline">Abadikan Momen Bahagia Kami</p>
     </div>
 
-    <div class="viewport">
-      <video id="video" autoplay playsinline muted></video>
-      <img id="preview" alt="Pratinjau foto" />
-      <div class="flash" id="flash"></div>
-      <div class="fallback-msg" id="fallbackMsg">
-        <p>Kamera tidak bisa dibuka langsung.<br>Pastikan izin kamera diaktifkan, atau ambil foto lewat tombol galeri di bawah.</p>
+    <!-- Viewport Kamera -->
+    <div class="viewport-container">
+      <div class="viewport">
+        <div class="corner-bracket cb-tl"></div>
+        <div class="corner-bracket cb-tr"></div>
+        <div class="corner-bracket cb-bl"></div>
+        <div class="corner-bracket cb-br"></div>
+        
+        <video id="video" autoplay playsinline muted></video>
+        <img id="preview" alt="Pratinjau foto" />
+        <div class="flash" id="flash"></div>
+        
+        <div class="cam-watermark">Shafira & Rayhan • 26.12.2026</div>
+        
+        <div class="fallback-msg" id="fallbackMsg">
+          <p>Kamera tidak bisa diakses langsung.<br>Gunakan tombol galeri di bawah untuk unggah foto.</p>
+        </div>
       </div>
     </div>
 
     <!-- Kontrol saat mode kamera aktif -->
     <div class="controls" id="cameraControls">
       <button class="icon-btn" id="galleryBtn" title="Pilih dari Galeri">🖼️</button>
-      <button class="shutter-btn" id="shutterBtn" title="Ambil Foto"></button>
+      <div class="shutter-container">
+        <button class="shutter-btn" id="shutterBtn" title="Ambil Foto"></button>
+      </div>
       <button class="icon-btn" id="flipBtn" title="Ganti Kamera">🔄</button>
     </div>
 
-    <!-- Panel saat foto sudah dijepret -->
+    <!-- Panel form setelah foto diambil -->
     <div class="send-panel" id="sendPanel">
-      <input type="text" id="guestName" placeholder="Nama kamu (opsional)" />
-      <input type="text" id="note" placeholder="Ucapan atau catatan singkat (opsional)" />
+      <div class="input-group">
+        <input type="text" id="guestName" placeholder="Nama Anda" />
+        <input type="text" id="note" placeholder="Ucapan & Doa Singkat" />
+      </div>
       <div class="btn-row">
         <button class="btn btn-secondary" id="retakeBtn">Ulangi</button>
         <button class="btn btn-primary" id="uploadBtn">Kirim Foto</button>
@@ -264,6 +448,7 @@
     </div>
 
     <div id="status"></div>
+    <div class="footer-note">Foto otomatis tersimpan di album pernikahan kami</div>
     <input type="file" id="galleryInput" accept="image/*" />
   </div>
 
@@ -290,7 +475,7 @@
     const statusEl = document.getElementById('status');
 
     let stream = null;
-    let facingMode = 'environment'; // 'environment' = belakang, 'user' = depan
+    let facingMode = 'environment';
     let compressedBase64 = null;
 
     function setStatus(text, type = '') {
@@ -350,7 +535,7 @@
       }
     }
 
-    // Jepret dari live camera
+    // Jepret foto
     shutterBtn.addEventListener('click', () => {
       if (!video.videoWidth) return;
 
@@ -371,7 +556,6 @@
       canvas.height = height;
       const ctx = canvas.getContext('2d');
 
-      // Balik gambar horizontal kalau kamera depan agar sesuai tampilan cermin
       if (facingMode === 'user') {
         ctx.translate(width, 0);
         ctx.scale(-1, 1);
@@ -382,13 +566,13 @@
       showPreview(dataUrl);
     });
 
-    // Ganti kamera depan / belakang
+    // Flip kamera depan / belakang
     flipBtn.addEventListener('click', () => {
       facingMode = facingMode === 'environment' ? 'user' : 'environment';
       startCamera();
     });
 
-    // Cadangan ambil dari galeri HP
+    // Ambil dari galeri
     galleryBtn.addEventListener('click', () => galleryInput.click());
 
     galleryInput.addEventListener('change', (e) => {
@@ -453,7 +637,7 @@
           setStatus('Foto berhasil masuk ke album acara. Terima kasih!', 'ok');
           guestNameEl.value = '';
           noteEl.value = '';
-          setTimeout(backToCamera, 1200);
+          setTimeout(backToCamera, 1400);
           return;
         }
 
@@ -466,7 +650,7 @@
         setStatus('Foto terkirim. Silakan cek album Drive.', 'ok');
         guestNameEl.value = '';
         noteEl.value = '';
-        setTimeout(backToCamera, 1200);
+        setTimeout(backToCamera, 1400);
       } catch (err) {
         try {
           await fetch(SCRIPT_URL, {
@@ -478,7 +662,7 @@
           setStatus('Foto berhasil dikirim. Terima kasih!', 'ok');
           guestNameEl.value = '';
           noteEl.value = '';
-          setTimeout(backToCamera, 1200);
+          setTimeout(backToCamera, 1400);
         } catch (err2) {
           setStatus('Gagal mengirim foto. Coba lagi ya.', 'err');
           uploadBtn.disabled = false;
@@ -486,7 +670,6 @@
       }
     });
 
-    // Jalankan kamera otomatis saat halaman dibuka
     startCamera();
   </script>
 </body>
