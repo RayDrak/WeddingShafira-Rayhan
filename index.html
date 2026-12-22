@@ -2,96 +2,401 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Kamera Tamu Acara</title>
   <style>
-    body {
-      font-family: system-ui, -apple-system, sans-serif;
-      max-width: 480px;
-      margin: 0 auto;
-      padding: 24px 16px;
-      text-align: center;
-      background: #fafafa;
-      color: #18181b;
+    :root {
+      --bg: #0b0b0c;
+      --surface: #18181b;
+      --border: #27272a;
+      --text: #fafafa;
+      --muted: #a1a1aa;
+      --accent: #e4e4e7;
     }
-    .card {
-      background: #ffffff;
-      border: 1px solid #e4e4e7;
-      border-radius: 16px;
-      padding: 20px;
-    }
-    input, button {
-      width: 100%;
+
+    * {
       box-sizing: border-box;
-      padding: 12px 14px;
-      margin-top: 10px;
-      border-radius: 10px;
-      font-size: 15px;
+      -webkit-tap-highlight-color: transparent;
     }
-    input {
-      border: 1px solid #d4d4d8;
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      min-height: 100dvh;
     }
-    button {
-      border: none;
-      background: #18181b;
-      color: #ffffff;
+
+    .app {
+      width: 100%;
+      max-width: 440px;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      padding: 16px;
+      gap: 14px;
+    }
+
+    .header {
+      text-align: center;
+      padding: 6px 0 2px;
+    }
+
+    .header h1 {
+      margin: 0;
+      font-size: 19px;
       font-weight: 600;
+      letter-spacing: -0.02em;
+    }
+
+    .header p {
+      margin: 4px 0 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .viewport {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 3 / 4;
+      background: #000;
+      border-radius: 24px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    video, #preview {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    /* Efek cermin khusus saat pakai kamera depan */
+    video.mirror {
+      transform: scaleX(-1);
+    }
+
+    #preview {
+      display: none;
+    }
+
+    .fallback-msg {
+      position: absolute;
+      inset: 0;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px;
+      color: var(--muted);
+      font-size: 14px;
+      background: var(--surface);
+    }
+
+    .flash {
+      position: absolute;
+      inset: 0;
+      background: #fff;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease-out;
+    }
+
+    .flash.active {
+      opacity: 0.85;
+    }
+
+    /* Baris tombol kamera */
+    .controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      padding: 8px 0;
+    }
+
+    .icon-btn {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 18px;
+    }
+
+    .icon-btn:active {
+      transform: scale(0.94);
+    }
+
+    .shutter-btn {
+      width: 72px;
+      height: 72px;
+      border-radius: 50%;
+      border: 4px solid rgba(255, 255, 255, 0.35);
+      background: #ffffff;
+      cursor: pointer;
+      transition: transform 0.1s ease;
+    }
+
+    .shutter-btn:active {
+      transform: scale(0.92);
+    }
+
+    /* Form kirim setelah foto diambil */
+    .send-panel {
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 14px;
+    }
+
+    .send-panel input {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 14px;
+      outline: none;
+    }
+
+    .send-panel input::placeholder {
+      color: #71717a;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 10px;
+    }
+
+    .btn {
+      flex: 1;
+      padding: 13px;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 600;
+      border: none;
       cursor: pointer;
     }
-    button:disabled {
+
+    .btn-secondary {
+      background: #27272a;
+      color: var(--text);
+    }
+
+    .btn-primary {
+      background: #ffffff;
+      color: #09090b;
+    }
+
+    .btn:disabled {
       opacity: 0.5;
       cursor: not-allowed;
     }
-    #preview {
-      width: 100%;
-      max-height: 340px;
-      object-fit: cover;
-      border-radius: 12px;
-      margin-top: 12px;
-      display: none;
-    }
+
     #status {
-      margin-top: 14px;
-      font-size: 14px;
+      text-align: center;
+      font-size: 13px;
+      color: var(--muted);
       min-height: 20px;
-      line-height: 1.45;
+    }
+
+    #status.ok {
+      color: #4ade80;
+    }
+
+    #status.err {
+      color: #f87171;
+    }
+
+    #galleryInput {
+      display: none;
     }
   </style>
 </head>
 <body>
-  <div class="card">
-    <h2>Abadikan Momenmu</h2>
-    <p style="font-size: 14px; color: #52525b;">Jepret foto dan langsung kirim ke album acara.</p>
+  <div class="app">
+    <div class="header">
+      <h1>Abadikan Momenmu</h1>
+      <p>Jepret langsung dari sini, foto otomatis masuk ke album acara.</p>
+    </div>
 
-    <input type="text" id="guestName" placeholder="Nama kamu (opsional)" />
-    <input type="text" id="note" placeholder="Ucapan atau catatan singkat (opsional)" />
+    <div class="viewport">
+      <video id="video" autoplay playsinline muted></video>
+      <img id="preview" alt="Pratinjau foto" />
+      <div class="flash" id="flash"></div>
+      <div class="fallback-msg" id="fallbackMsg">
+        <p>Kamera tidak bisa dibuka langsung.<br>Pastikan izin kamera diaktifkan, atau ambil foto lewat tombol galeri di bawah.</p>
+      </div>
+    </div>
 
-    <input type="file" id="cameraInput" accept="image/*" capture="environment" />
-    <img id="preview" alt="Pratinjau foto" />
+    <!-- Kontrol saat mode kamera aktif -->
+    <div class="controls" id="cameraControls">
+      <button class="icon-btn" id="galleryBtn" title="Pilih dari Galeri">🖼️</button>
+      <button class="shutter-btn" id="shutterBtn" title="Ambil Foto"></button>
+      <button class="icon-btn" id="flipBtn" title="Ganti Kamera">🔄</button>
+    </div>
 
-    <button id="uploadBtn" disabled>Kirim Foto</button>
+    <!-- Panel saat foto sudah dijepret -->
+    <div class="send-panel" id="sendPanel">
+      <input type="text" id="guestName" placeholder="Nama kamu (opsional)" />
+      <input type="text" id="note" placeholder="Ucapan atau catatan singkat (opsional)" />
+      <div class="btn-row">
+        <button class="btn btn-secondary" id="retakeBtn">Ulangi</button>
+        <button class="btn btn-primary" id="uploadBtn">Kirim Foto</button>
+      </div>
+    </div>
+
     <div id="status"></div>
+    <input type="file" id="galleryInput" accept="image/*" />
   </div>
 
   <script>
     const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyEmmTvwGeXlyN9wVZtxOL4ChdsWANN5HQhDkPmXPuAoMPtI2yA4IXHS78FirQYs3_A1A/exec';
 
-    const cameraInput = document.getElementById('cameraInput');
+    const video = document.getElementById('video');
     const preview = document.getElementById('preview');
+    const flash = document.getElementById('flash');
+    const fallbackMsg = document.getElementById('fallbackMsg');
+
+    const cameraControls = document.getElementById('cameraControls');
+    const sendPanel = document.getElementById('sendPanel');
+
+    const shutterBtn = document.getElementById('shutterBtn');
+    const flipBtn = document.getElementById('flipBtn');
+    const galleryBtn = document.getElementById('galleryBtn');
+    const galleryInput = document.getElementById('galleryInput');
+
+    const retakeBtn = document.getElementById('retakeBtn');
     const uploadBtn = document.getElementById('uploadBtn');
-    const statusEl = document.getElementById('status');
     const guestNameEl = document.getElementById('guestName');
     const noteEl = document.getElementById('note');
+    const statusEl = document.getElementById('status');
 
+    let stream = null;
+    let facingMode = 'environment'; // 'environment' = belakang, 'user' = depan
     let compressedBase64 = null;
 
-    cameraInput.addEventListener('change', (e) => {
+    function setStatus(text, type = '') {
+      statusEl.textContent = text;
+      statusEl.className = type;
+    }
+
+    async function startCamera() {
+      if (stream) {
+        stream.getTracks().forEach(t => t.stop());
+      }
+
+      fallbackMsg.style.display = 'none';
+      video.style.display = 'block';
+      preview.style.display = 'none';
+
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: {
+            facingMode: { ideal: facingMode },
+            width: { ideal: 1920 },
+            height: { ideal: 1080 }
+          },
+          audio: false
+        });
+        video.srcObject = stream;
+        video.classList.toggle('mirror', facingMode === 'user');
+      } catch (err) {
+        video.style.display = 'none';
+        fallbackMsg.style.display = 'flex';
+        setStatus('Kamera tidak tersedia. Gunakan tombol galeri.', 'err');
+      }
+    }
+
+    function showPreview(base64) {
+      compressedBase64 = base64;
+      preview.src = base64;
+      preview.style.display = 'block';
+      video.style.display = 'none';
+      fallbackMsg.style.display = 'none';
+      cameraControls.style.display = 'none';
+      sendPanel.style.display = 'flex';
+      uploadBtn.disabled = false;
+      setStatus('');
+    }
+
+    function backToCamera() {
+      compressedBase64 = null;
+      preview.style.display = 'none';
+      sendPanel.style.display = 'none';
+      cameraControls.style.display = 'flex';
+      galleryInput.value = '';
+      if (stream) {
+        video.style.display = 'block';
+      } else {
+        startCamera();
+      }
+    }
+
+    // Jepret dari live camera
+    shutterBtn.addEventListener('click', () => {
+      if (!video.videoWidth) return;
+
+      flash.classList.add('active');
+      setTimeout(() => flash.classList.remove('active'), 160);
+
+      const maxWidth = 1600;
+      let width = video.videoWidth;
+      let height = video.videoHeight;
+
+      if (width > maxWidth) {
+        height = Math.round((height * maxWidth) / width);
+        width = maxWidth;
+      }
+
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext('2d');
+
+      // Balik gambar horizontal kalau kamera depan agar sesuai tampilan cermin
+      if (facingMode === 'user') {
+        ctx.translate(width, 0);
+        ctx.scale(-1, 1);
+      }
+
+      ctx.drawImage(video, 0, 0, width, height);
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+      showPreview(dataUrl);
+    });
+
+    // Ganti kamera depan / belakang
+    flipBtn.addEventListener('click', () => {
+      facingMode = facingMode === 'environment' ? 'user' : 'environment';
+      startCamera();
+    });
+
+    // Cadangan ambil dari galeri HP
+    galleryBtn.addEventListener('click', () => galleryInput.click());
+
+    galleryInput.addEventListener('change', (e) => {
       const file = e.target.files[0];
       if (!file) return;
 
-      statusEl.textContent = 'Memproses foto...';
+      setStatus('Memproses foto...');
       const reader = new FileReader();
-
       reader.onload = (event) => {
         const img = new Image();
         img.onload = () => {
@@ -107,26 +412,25 @@
           const canvas = document.createElement('canvas');
           canvas.width = width;
           canvas.height = height;
-          const ctx = canvas.getContext('2d');
-          ctx.drawImage(img, 0, 0, width, height);
-
-          compressedBase64 = canvas.toDataURL('image/jpeg', 0.82);
-          preview.src = compressedBase64;
-          preview.style.display = 'block';
-          uploadBtn.disabled = false;
-          statusEl.textContent = '';
+          canvas.getContext('2d').drawImage(img, 0, 0, width, height);
+          showPreview(canvas.toDataURL('image/jpeg', 0.85));
         };
         img.src = event.target.result;
       };
-
       reader.readAsDataURL(file);
     });
 
+    retakeBtn.addEventListener('click', () => {
+      setStatus('');
+      backToCamera();
+    });
+
+    // Kirim ke Google Drive via Apps Script
     uploadBtn.addEventListener('click', async () => {
       if (!compressedBase64) return;
 
       uploadBtn.disabled = true;
-      statusEl.textContent = 'Mengunggah ke Drive...';
+      setStatus('Mengunggah foto...');
 
       const payload = JSON.stringify({
         image: compressedBase64,
@@ -135,7 +439,6 @@
       });
 
       try {
-        // Coba baca respons JSON dulu (jika deployment mengizinkan CORS/redirect)
         const res = await fetch(SCRIPT_URL, {
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -144,32 +447,27 @@
 
         const text = await res.text();
         let data = null;
-        try {
-          data = JSON.parse(text);
-        } catch (_) {
-          // Bukan JSON
-        }
+        try { data = JSON.parse(text); } catch (_) {}
 
         if (data && data.status === 'success') {
-          statusEl.textContent = 'Foto berhasil masuk ke Drive. Terima kasih!';
-          cameraInput.value = '';
-          preview.style.display = 'none';
-          compressedBase64 = null;
+          setStatus('Foto berhasil masuk ke album acara. Terima kasih!', 'ok');
+          guestNameEl.value = '';
+          noteEl.value = '';
+          setTimeout(backToCamera, 1200);
           return;
         }
 
         if (data && data.status === 'error') {
-          statusEl.textContent = 'Gagal di server: ' + data.message;
+          setStatus('Gagal di server: ' + data.message, 'err');
           uploadBtn.disabled = false;
           return;
         }
 
-        statusEl.textContent = 'Permintaan terkirim, silakan cek folder Drive (atau Log eksekusi Apps Script).';
-        cameraInput.value = '';
-        preview.style.display = 'none';
-        compressedBase64 = null;
+        setStatus('Foto terkirim. Silakan cek album Drive.', 'ok');
+        guestNameEl.value = '';
+        noteEl.value = '';
+        setTimeout(backToCamera, 1200);
       } catch (err) {
-        // Fallback no-cors bila browser memblokir baca respons Apps Script
         try {
           await fetch(SCRIPT_URL, {
             method: 'POST',
@@ -177,16 +475,19 @@
             headers: { 'Content-Type': 'text/plain;charset=utf-8' },
             body: payload
           });
-          statusEl.textContent = 'Foto sudah dikirim (mode no-cors). Cek folder Drive & Log eksekusi untuk memastikan.';
-          cameraInput.value = '';
-          preview.style.display = 'none';
-          compressedBase64 = null;
+          setStatus('Foto berhasil dikirim. Terima kasih!', 'ok');
+          guestNameEl.value = '';
+          noteEl.value = '';
+          setTimeout(backToCamera, 1200);
         } catch (err2) {
-          statusEl.textContent = 'Gagal mengirim foto. Coba lagi ya.';
+          setStatus('Gagal mengirim foto. Coba lagi ya.', 'err');
           uploadBtn.disabled = false;
         }
       }
     });
+
+    // Jalankan kamera otomatis saat halaman dibuka
+    startCamera();
   </script>
 </body>
 </html>
