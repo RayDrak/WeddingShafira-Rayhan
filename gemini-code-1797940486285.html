@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kamera Tamu Acara</title>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      max-width: 480px;
+      margin: 0 auto;
+      padding: 24px 16px;
+      text-align: center;
+      background: #fafafa;
+      color: #18181b;
+    }
+    .card {
+      background: #ffffff;
+      border: 1px solid #e4e4e7;
+      border-radius: 16px;
+      padding: 20px;
+    }
+    input, button {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 12px 14px;
+      margin-top: 10px;
+      border-radius: 10px;
+      font-size: 15px;
+    }
+    input {
+      border: 1px solid #d4d4d8;
+    }
+    button {
+      border: none;
+      background: #18181b;
+      color: #ffffff;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    #preview {
+      width: 100%;
+      max-height: 340px;
+      object-fit: cover;
+      border-radius: 12px;
+      margin-top: 12px;
+      display: none;
+    }
+    #status {
+      margin-top: 14px;
+      font-size: 14px;
+      min-height: 20px;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h2>Abadikan Momenmu</h2>
+    <p style="font-size: 14px; color: #52525b;">Jepret foto dan langsung kirim ke album acara.</p>
+
+    <input type="text" id="guestName" placeholder="Nama kamu (opsional)" />
+    <input type="text" id="note" placeholder="Ucapan atau catatan singkat (opsional)" />
+
+    <!-- capture="environment" mengarah ke kamera belakang -->
+    <input type="file" id="cameraInput" accept="image/*" capture="environment" />
+    <img id="preview" alt="Pratinjau foto" />
+
+    <button id="uploadBtn" disabled>Kirim Foto</button>
+    <div id="status"></div>
+  </div>
+
+  <script>
+    const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbx_v6BpWhrr0dqpzgQqf81dw7TI3oQY7KKAuGEl6yvhX5sgjCKw7XMVdJL-DT4llBHZww/exec';
+
+    const cameraInput = document.getElementById('cameraInput');
+    const preview = document.getElementById('preview');
+    const uploadBtn = document.getElementById('uploadBtn');
+    const statusEl = document.getElementById('status');
+    const guestNameEl = document.getElementById('guestName');
+    const noteEl = document.getElementById('note');
+
+    let compressedBase64 = null;
+
+    // Kompres gambar maksimal lebar 1600px & kualitas JPEG 0.82 agar upload cepat
+    cameraInput.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      statusEl.textContent = 'Memproses foto...';
+      const reader = new FileReader();
+
+      reader.onload = (event) => {
+        const img = new Image();
+        img.onload = () => {
+          const maxWidth = 1600;
+          let width = img.width;
+          let height = img.height;
+
+          if (width > maxWidth) {
+            height = Math.round((height * maxWidth) / width);
+            width = maxWidth;
+          }
+
+          const canvas = document.createElement('canvas');
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, width, height);
+
+          compressedBase64 = canvas.toDataURL('image/jpeg', 0.82);
+          preview.src = compressedBase64;
+          preview.style.display = 'block';
+          uploadBtn.disabled = false;
+          statusEl.textContent = '';
+        };
+        img.src = event.target.result;
+      };
+
+      reader.readAsDataURL(file);
+    });
+
+    uploadBtn.addEventListener('click', async () => {
+      if (!compressedBase64) return;
+
+      uploadBtn.disabled = true;
+      statusEl.textContent = 'Mengunggah ke Drive...';
+
+      try {
+        // mode: 'no-cors' menghindari blokir CORS dari Google Apps Script
+        await fetch(SCRIPT_URL, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            image: compressedBase64,
+            guestName: guestNameEl.value.trim(),
+            note: noteEl.value.trim()
+          })
+        });
+
+        statusEl.textContent = 'Foto berhasil terkirim. Terima kasih!';
+        cameraInput.value = '';
+        preview.style.display = 'none';
+        compressedBase64 = null;
+      } catch (err) {
+        statusEl.textContent = 'Gagal mengirim foto. Coba lagi ya.';
+        uploadBtn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
