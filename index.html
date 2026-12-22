@@ -54,6 +54,7 @@
       margin-top: 14px;
       font-size: 14px;
       min-height: 20px;
+      line-height: 1.45;
     }
   </style>
 </head>
@@ -65,7 +66,6 @@
     <input type="text" id="guestName" placeholder="Nama kamu (opsional)" />
     <input type="text" id="note" placeholder="Ucapan atau catatan singkat (opsional)" />
 
-    <!-- capture="environment" mengarah ke kamera belakang -->
     <input type="file" id="cameraInput" accept="image/*" capture="environment" />
     <img id="preview" alt="Pratinjau foto" />
 
@@ -74,7 +74,7 @@
   </div>
 
   <script>
-    const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwfHPP_z9yWCIiaYb10YLAV_z1F1FD2eWBh5sQlw7NasaHHqC9mN_RdIaXrPN8llYBl0g/exec';
+    const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyEmmTvwGeXlyN9wVZtxOL4ChdsWANN5HQhDkPmXPuAoMPtI2yA4IXHS78FirQYs3_A1A/exec';
 
     const cameraInput = document.getElementById('cameraInput');
     const preview = document.getElementById('preview');
@@ -85,7 +85,6 @@
 
     let compressedBase64 = null;
 
-    // Kompres gambar maksimal lebar 1600px & kualitas JPEG 0.82 agar upload cepat
     cameraInput.addEventListener('change', (e) => {
       const file = e.target.files[0];
       if (!file) return;
@@ -129,26 +128,63 @@
       uploadBtn.disabled = true;
       statusEl.textContent = 'Mengunggah ke Drive...';
 
+      const payload = JSON.stringify({
+        image: compressedBase64,
+        guestName: guestNameEl.value.trim(),
+        note: noteEl.value.trim()
+      });
+
       try {
-        // mode: 'no-cors' menghindari blokir CORS dari Google Apps Script
-        await fetch(SCRIPT_URL, {
+        // Coba baca respons JSON dulu (jika deployment mengizinkan CORS/redirect)
+        const res = await fetch(SCRIPT_URL, {
           method: 'POST',
-          mode: 'no-cors',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({
-            image: compressedBase64,
-            guestName: guestNameEl.value.trim(),
-            note: noteEl.value.trim()
-          })
+          body: payload
         });
 
-        statusEl.textContent = 'Foto berhasil terkirim. Terima kasih!';
+        const text = await res.text();
+        let data = null;
+        try {
+          data = JSON.parse(text);
+        } catch (_) {
+          // Bukan JSON
+        }
+
+        if (data && data.status === 'success') {
+          statusEl.textContent = 'Foto berhasil masuk ke Drive. Terima kasih!';
+          cameraInput.value = '';
+          preview.style.display = 'none';
+          compressedBase64 = null;
+          return;
+        }
+
+        if (data && data.status === 'error') {
+          statusEl.textContent = 'Gagal di server: ' + data.message;
+          uploadBtn.disabled = false;
+          return;
+        }
+
+        statusEl.textContent = 'Permintaan terkirim, silakan cek folder Drive (atau Log eksekusi Apps Script).';
         cameraInput.value = '';
         preview.style.display = 'none';
         compressedBase64 = null;
       } catch (err) {
-        statusEl.textContent = 'Gagal mengirim foto. Coba lagi ya.';
-        uploadBtn.disabled = false;
+        // Fallback no-cors bila browser memblokir baca respons Apps Script
+        try {
+          await fetch(SCRIPT_URL, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: payload
+          });
+          statusEl.textContent = 'Foto sudah dikirim (mode no-cors). Cek folder Drive & Log eksekusi untuk memastikan.';
+          cameraInput.value = '';
+          preview.style.display = 'none';
+          compressedBase64 = null;
+        } catch (err2) {
+          statusEl.textContent = 'Gagal mengirim foto. Coba lagi ya.';
+          uploadBtn.disabled = false;
+        }
       }
     });
   </script>
