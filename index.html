@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>The Wedding of Shafira & Rayhan</title>
+  <title>The Wedding of Shafira &amp; Rayhan</title>
   <style>
     :root {
       --bg-gradient: radial-gradient(circle at center, #580e22 0%, #2b050f 100%);
@@ -117,7 +117,6 @@
       font-style: italic;
     }
 
-    /* Toggle Overlay Filter */
     .filter-bar {
       display: flex;
       align-items: center;
@@ -147,7 +146,6 @@
       color: var(--gold-light);
     }
 
-    /* Viewport Kamera */
     .viewport-container {
       position: relative;
       width: 100%;
@@ -183,7 +181,6 @@
     .cb-bl { bottom: 14px; left: 14px; border-right: none; border-top: none; }
     .cb-br { bottom: 14px; right: 14px; border-left: none; border-top: none; }
 
-    /* Live Overlay PNG / Fallback di atas kamera */
     .live-overlay {
       position: absolute;
       inset: 0;
@@ -193,8 +190,22 @@
       flex-direction: column;
       align-items: center;
       justify-content: flex-end;
-      padding-bottom: 22px;
+      padding: 18px 22px 28px;
       transition: opacity 0.2s ease;
+    }
+
+    .live-overlay::after {
+      content: "";
+      position: absolute;
+      inset: auto 0 0 0;
+      height: 34%;
+      background: linear-gradient(to top, rgba(20, 3, 8, 0.78), rgba(20, 3, 8, 0));
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .live-overlay.no-fallback::after {
+      display: none;
     }
 
     .live-overlay.hidden {
@@ -206,16 +217,16 @@
       inset: 0;
       width: 100%;
       height: 100%;
-      object-fit: contain;
+      object-fit: cover;
+      z-index: 1;
     }
 
     .overlay-fallback {
+      position: relative;
+      z-index: 2;
       text-align: center;
       color: var(--gold-light);
-      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.85);
-      padding: 8px 14px;
-      border-radius: 12px;
-      background: linear-gradient(to top, rgba(24, 4, 10, 0.65), transparent);
+      text-shadow: 0 2px 12px rgba(0, 0, 0, 0.95);
       width: 100%;
     }
     .overlay-fallback .ov-sub {
@@ -279,7 +290,6 @@
       opacity: 0.9;
     }
 
-    /* Kontrol Kamera */
     .controls {
       display: flex;
       align-items: center;
@@ -322,7 +332,6 @@
       transform: scale(0.92);
     }
 
-    /* Keranjang Multi-Foto */
     .queue-section {
       display: none;
       flex-direction: column;
@@ -395,7 +404,6 @@
       justify-content: center;
     }
 
-    /* Form Panel */
     .send-panel {
       display: none;
       flex-direction: column;
@@ -506,14 +514,12 @@
       <p class="tagline">Abadikan Momen Bahagia bersama Kami</p>
     </div>
 
-    <!-- Toggle Overlay Filter PNG -->
     <div class="filter-bar">
       <button type="button" class="filter-toggle active" id="overlayToggleBtn">
         <span>✨ Filter Frame: <strong id="overlayStateText">ON</strong></span>
       </button>
     </div>
 
-    <!-- Viewport Kamera -->
     <div class="viewport-container">
       <div class="viewport">
         <div class="corner-bracket cb-tl"></div>
@@ -523,7 +529,6 @@
 
         <video id="video" autoplay playsinline muted></video>
 
-        <!-- Overlay PNG opsional (fallback ke teks jika PNG belum ada) -->
         <div class="live-overlay" id="liveOverlay">
           <img id="liveOverlayImg" alt="" style="display:none;" />
           <div class="overlay-fallback" id="overlayFallback">
@@ -541,14 +546,12 @@
       </div>
     </div>
 
-    <!-- Kontrol Kamera -->
     <div class="controls" id="cameraControls">
       <button class="icon-btn" id="galleryBtn" title="Pilih Multiple Foto dari Galeri">🖼️</button>
       <button class="shutter-btn" id="shutterBtn" title="Ambil Foto"></button>
       <button class="icon-btn" id="flipBtn" title="Ganti Kamera">🔄</button>
     </div>
 
-    <!-- Antrean Multi-Foto -->
     <div class="queue-section" id="queueSection">
       <div class="queue-header">
         <span id="queueCount">0 foto dipilih</span>
@@ -557,7 +560,6 @@
       <div class="queue-grid" id="queueGrid"></div>
     </div>
 
-    <!-- Form Upload -->
     <div class="send-panel" id="sendPanel">
       <div class="input-group">
         <input type="text" id="guestName" placeholder="Nama Anda" />
@@ -605,9 +607,8 @@
     let facingMode = 'environment';
     let useOverlay = true;
     let overlayImgObj = null;
-    let photosQueue = []; // array of base64 data URLs
+    let photosQueue = [];
 
-    // Preload overlay PNG transparan jika ada
     (function loadOverlay() {
       const img = new Image();
       img.onload = () => {
@@ -615,11 +616,13 @@
         liveOverlayImg.src = OVERLAY_PNG_PATH;
         liveOverlayImg.style.display = 'block';
         overlayFallback.style.display = 'none';
+        liveOverlay.classList.add('no-fallback');
       };
       img.onerror = () => {
         overlayImgObj = null;
         liveOverlayImg.style.display = 'none';
         overlayFallback.style.display = 'block';
+        liveOverlay.classList.remove('no-fallback');
       };
       img.src = OVERLAY_PNG_PATH;
     })();
@@ -629,7 +632,6 @@
       statusEl.className = type;
     }
 
-    // Toggle Filter PNG ON/OFF
     overlayToggleBtn.addEventListener('click', () => {
       useOverlay = !useOverlay;
       overlayToggleBtn.classList.toggle('active', useOverlay);
@@ -696,53 +698,50 @@
       });
     }
 
-    // Gambar overlay ke canvas hasil (PNG jika ada, fallback teks jika tidak)
     function drawOverlayOnCanvas(ctx, w, h) {
       if (!useOverlay) return;
 
       if (overlayImgObj) {
         const imgR = overlayImgObj.width / overlayImgObj.height;
         const boxR = w / h;
-        let dw = w, dh = h, dx = 0, dy = 0;
+        let sx = 0, sy = 0, sw = overlayImgObj.width, sh = overlayImgObj.height;
         if (imgR > boxR) {
-          dh = w / imgR;
-          dy = (h - dh) / 2;
+          sw = overlayImgObj.height * boxR;
+          sx = (overlayImgObj.width - sw) / 2;
         } else {
-          dw = h * imgR;
-          dx = (w - dw) / 2;
+          sh = overlayImgObj.width / boxR;
+          sy = (overlayImgObj.height - sh) / 2;
         }
-        ctx.drawImage(overlayImgObj, dx, dy, dw, dh);
+        ctx.drawImage(overlayImgObj, sx, sy, sw, sh, 0, 0, w, h);
       } else {
-        // Fallback teks transparan elegan
-        const grad = ctx.createLinearGradient(0, h * 0.72, 0, h);
-        grad.addColorStop(0, 'rgba(24, 4, 10, 0)');
-        grad.addColorStop(1, 'rgba(24, 4, 10, 0.72)');
+        const grad = ctx.createLinearGradient(0, h * 0.66, 0, h);
+        grad.addColorStop(0, 'rgba(20, 3, 8, 0)');
+        grad.addColorStop(1, 'rgba(20, 3, 8, 0.78)');
         ctx.fillStyle = grad;
-        ctx.fillRect(0, h * 0.72, w, h * 0.28);
+        ctx.fillRect(0, h * 0.66, w, h * 0.34);
 
         ctx.textAlign = 'center';
         ctx.fillStyle = '#f5dfa8';
-        ctx.shadowColor = 'rgba(0, 0, 0, 0.85)';
-        ctx.shadowBlur = 14;
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.95)';
+        ctx.shadowBlur = 16;
 
         ctx.font = `500 ${Math.round(w * 0.024)}px system-ui, sans-serif`;
-        ctx.fillText('THE WEDDING OF', w / 2, h * 0.865);
+        ctx.fillText('THE WEDDING OF', w / 2, h * 0.855);
 
         ctx.font = `600 ${Math.round(w * 0.056)}px Georgia, serif`;
-        ctx.fillText('SHAFIRA & RAYHAN', w / 2, h * 0.915);
+        ctx.fillText('SHAFIRA & RAYHAN', w / 2, h * 0.905);
 
         ctx.font = `400 ${Math.round(w * 0.028)}px Georgia, serif`;
-        ctx.fillText('26 . 12 . 2026', w / 2, h * 0.955);
+        ctx.fillText('26 . 12 . 2026', w / 2, h * 0.945);
 
         ctx.shadowBlur = 0;
       }
     }
 
-    // Crop ke rasio 3:4 agar selaras dengan viewport & overlay
     function processSourceTo3x4(source, srcW, srcH, mirror = false) {
       const targetW = 1200;
       const targetH = 1600;
-      const targetR = targetW / targetH; // 0.75
+      const targetR = targetW / targetH;
       const srcR = srcW / srcH;
 
       let sx = 0, sy = 0, sw = srcW, sh = srcH;
@@ -772,7 +771,6 @@
       return canvas.toDataURL('image/jpeg', 0.86);
     }
 
-    // Jepret foto -> langsung masuk keranjang multi-foto
     shutterBtn.addEventListener('click', () => {
       if (!video.videoWidth) return;
 
@@ -797,7 +795,6 @@
 
     galleryBtn.addEventListener('click', () => galleryInput.click());
 
-    // Multi-file dari galeri
     galleryInput.addEventListener('change', async (e) => {
       const files = Array.from(e.target.files || []);
       if (!files.length) return;
@@ -831,7 +828,6 @@
       setStatus('');
     });
 
-    // Upload berurutan ke Apps Script agar aman dari timeout
     uploadBtn.addEventListener('click', async () => {
       if (!photosQueue.length) return;
 
