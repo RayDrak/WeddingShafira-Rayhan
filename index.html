@@ -371,8 +371,8 @@
 
     .queue-item {
       position: relative;
-      flex: 0 0 68px;
-      height: 90px;
+      flex: 0 0 72px;
+      height: 96px;
       border-radius: 10px;
       overflow: hidden;
       border: 1px solid rgba(226, 183, 105, 0.45);
@@ -386,22 +386,34 @@
       display: block;
     }
 
-    .queue-remove {
+    .queue-remove,
+    .queue-save {
       position: absolute;
-      top: 3px;
-      right: 3px;
-      width: 20px;
-      height: 20px;
+      width: 22px;
+      height: 22px;
       border-radius: 50%;
       border: none;
-      background: rgba(24, 4, 10, 0.85);
-      color: #fff;
       font-size: 12px;
       line-height: 1;
       cursor: pointer;
       display: flex;
       align-items: center;
       justify-content: center;
+    }
+
+    .queue-remove {
+      top: 4px;
+      right: 4px;
+      background: rgba(24, 4, 10, 0.85);
+      color: #fff;
+    }
+
+    .queue-save {
+      bottom: 4px;
+      right: 4px;
+      background: rgba(226, 183, 105, 0.92);
+      color: #1a0309;
+      font-weight: 700;
     }
 
     .send-panel {
@@ -444,18 +456,30 @@
       color: rgba(212, 175, 184, 0.6);
     }
 
+    .btn-row {
+      display: grid;
+      grid-template-columns: 1fr 1.25fr;
+      gap: 8px;
+    }
+
     .btn {
       width: 100%;
-      padding: 13px;
+      padding: 13px 10px;
       border-radius: 10px;
-      font-size: 14px;
+      font-size: 12.5px;
       font-weight: 700;
       border: none;
       cursor: pointer;
       font-family: system-ui, sans-serif;
       text-transform: uppercase;
-      letter-spacing: 0.05em;
+      letter-spacing: 0.04em;
       transition: all 0.2s;
+    }
+
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--gold-light);
+      border: 1px solid rgba(226, 183, 105, 0.45);
     }
 
     .btn-primary {
@@ -464,7 +488,7 @@
       box-shadow: 0 4px 12px rgba(226, 183, 105, 0.3);
     }
 
-    .btn-primary:active {
+    .btn:active {
       transform: scale(0.98);
     }
 
@@ -565,7 +589,10 @@
         <input type="text" id="guestName" placeholder="Nama Anda" />
         <input type="text" id="note" placeholder="Ucapan & Doa Singkat" />
       </div>
-      <button class="btn btn-primary" id="uploadBtn">Kirim Semua Foto</button>
+      <div class="btn-row">
+        <button type="button" class="btn btn-secondary" id="downloadAllBtn">Simpan Foto</button>
+        <button type="button" class="btn btn-primary" id="uploadBtn">Kirim Semua Foto</button>
+      </div>
     </div>
 
     <div id="status"></div>
@@ -598,6 +625,7 @@
     const clearQueueBtn = document.getElementById('clearQueueBtn');
 
     const sendPanel = document.getElementById('sendPanel');
+    const downloadAllBtn = document.getElementById('downloadAllBtn');
     const uploadBtn = document.getElementById('uploadBtn');
     const guestNameEl = document.getElementById('guestName');
     const noteEl = document.getElementById('note');
@@ -662,6 +690,20 @@
       }
     }
 
+    function slugGuestName() {
+      const raw = (guestNameEl.value || 'Shafira-Rayhan').trim();
+      return raw.replace(/[^a-zA-Z0-9_-]+/g, '_').replace(/^_+|_+$/g, '') || 'Shafira-Rayhan';
+    }
+
+    function triggerDownload(dataUrl, index) {
+      const link = document.createElement('a');
+      link.href = dataUrl;
+      link.download = `Wedding_${slugGuestName()}_${index + 1}.jpg`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    }
+
     function renderQueue() {
       const count = photosQueue.length;
       if (count === 0) {
@@ -672,7 +714,8 @@
 
       queueSection.style.display = 'flex';
       sendPanel.style.display = 'flex';
-      queueCount.textContent = `${count} foto siap dikirim`;
+      queueCount.textContent = `${count} foto siap`;
+      downloadAllBtn.textContent = count > 1 ? `Simpan (${count})` : 'Simpan Foto';
       uploadBtn.textContent = count > 1 ? `Kirim ${count} Foto` : 'Kirim Foto';
 
       queueGrid.innerHTML = '';
@@ -687,12 +730,24 @@
         const rm = document.createElement('button');
         rm.type = 'button';
         rm.className = 'queue-remove';
+        rm.title = 'Hapus foto';
         rm.textContent = '×';
         rm.onclick = () => {
           photosQueue.splice(i, 1);
           renderQueue();
         };
         item.appendChild(rm);
+
+        const save = document.createElement('button');
+        save.type = 'button';
+        save.className = 'queue-save';
+        save.title = 'Simpan foto ini';
+        save.textContent = '↓';
+        save.onclick = () => {
+          triggerDownload(src, i);
+          setStatus(`Foto ${i + 1} diunduh ke perangkat.`, 'ok');
+        };
+        item.appendChild(save);
 
         queueGrid.appendChild(item);
       });
@@ -785,7 +840,7 @@
       );
       photosQueue.push(dataUrl);
       renderQueue();
-      setStatus(`Foto ${photosQueue.length} ditambahkan. Bisa jepret lagi atau kirim semua.`, 'ok');
+      setStatus(`Foto ${photosQueue.length} ditambahkan. Bisa simpan atau kirim semua.`, 'ok');
     });
 
     flipBtn.addEventListener('click', () => {
@@ -828,10 +883,27 @@
       setStatus('');
     });
 
+    downloadAllBtn.addEventListener('click', async () => {
+      if (!photosQueue.length) return;
+      downloadAllBtn.disabled = true;
+      const total = photosQueue.length;
+
+      for (let i = 0; i < total; i++) {
+        triggerDownload(photosQueue[i], i);
+        if (i < total - 1) {
+          await new Promise((r) => setTimeout(r, 320));
+        }
+      }
+
+      setStatus(`${total} foto mulai diunduh ke perangkat tamu.`, 'ok');
+      downloadAllBtn.disabled = false;
+    });
+
     uploadBtn.addEventListener('click', async () => {
       if (!photosQueue.length) return;
 
       uploadBtn.disabled = true;
+      downloadAllBtn.disabled = true;
       const guestName = guestNameEl.value.trim();
       const note = noteEl.value.trim();
       const total = photosQueue.length;
@@ -868,6 +940,7 @@
         setStatus('Gagal mengirim foto. Periksa koneksi internet dan coba lagi.', 'err');
       }
       uploadBtn.disabled = false;
+      downloadAllBtn.disabled = false;
     });
 
     startCamera();
